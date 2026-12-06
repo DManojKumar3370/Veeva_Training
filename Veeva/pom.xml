@@ -1,0 +1,55 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>io.github.dmanojkumar3370</groupId>
+  <artifactId>veeva-exercises</artifactId>
+  <version>1.0-SNAPSHOT</version>
+  <properties>
+    <maven.compiler.release>17</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <excludedGroups>browser,external</excludedGroups>
+    <browser>chrome</browser>
+    <headless>true</headless>
+  </properties>
+  <dependencies>
+    <dependency><groupId>org.seleniumhq.selenium</groupId><artifactId>selenium-java</artifactId><version>4.52.0</version><scope>test</scope></dependency>
+    <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>5.11.4</version><scope>test</scope></dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><version>3.14.1</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId><artifactId>maven-antrun-plugin</artifactId><version>3.2.0</version>
+        <executions><execution><id>preserve-day-one</id><phase>generate-sources</phase><goals><goal>run</goal></goals>
+          <configuration><target>
+            <!-- Only generated copies are renamed. The original DAY-1 files stay untouched. -->
+            <copy todir="${project.build.directory}/generated-sources/day1" overwrite="true">
+              <fileset dir="${project.basedir}/../DAY-1" includes="Q?_*.java"/>
+              <regexpmapper from="^Q([1-9])_(.*)\.java$$" to="Q0\1_\2.java"/>
+            </copy>
+            <copy file="${project.basedir}/../DAY-1/Q10_EquilibriumIndex.java" todir="${project.build.directory}/generated-sources/day1"/>
+          </target></configuration>
+        </execution></executions>
+      </plugin>
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId><artifactId>build-helper-maven-plugin</artifactId><version>3.6.1</version>
+        <executions><execution><id>compile-preserved-day-one</id><phase>generate-sources</phase><goals><goal>add-source</goal></goals>
+          <configuration><sources><source>${project.build.directory}/generated-sources/day1</source></sources></configuration>
+        </execution></executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId><version>3.5.4</version>
+        <configuration>
+          <excludedGroups>${excludedGroups}</excludedGroups>
+          <systemPropertyVariables><browser>${browser}</browser><headless>${headless}</headless></systemPropertyVariables>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+  <profiles>
+    <profile><id>browser</id><properties><excludedGroups>external</excludedGroups></properties></profile>
+    <profile><id>external</id><properties><excludedGroups>none</excludedGroups></properties></profile>
+  </profiles>
+</project>
