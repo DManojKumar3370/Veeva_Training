@@ -1,19 +1,80 @@
 package day02;
 
+import java.net.URI;
+import java.time.Duration;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.openqa.selenium.By;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.chrome.ChromeOptions;
+import org.openqa.selenium.edge.EdgeDriver;
+import org.openqa.selenium.edge.EdgeOptions;
+import org.openqa.selenium.firefox.FirefoxDriver;
+import org.openqa.selenium.firefox.FirefoxOptions;
+import org.openqa.selenium.remote.RemoteWebDriver;
 import org.openqa.selenium.support.ui.ExpectedConditions;
-import support.ExternalBrowserTest;
+import org.openqa.selenium.support.ui.WebDriverWait;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-public class PracticeLoginTest extends ExternalBrowserTest {
-    @Test void submitsPracticeLoginAndChecksLogoutLink() {
+@Tag("external")
+public class PracticeLoginTest {
+    private WebDriver driver;
+    private WebDriverWait wait;
+
+    private void openBrowser(String url) throws Exception {
+        String browser = System.getProperty("browser", "chrome").toLowerCase();
+        boolean headless = Boolean.parseBoolean(System.getProperty("headless", "true"));
+        // Leave this unset to let Selenium start the driver locally.
+        String remoteUrl = System.getProperty("webdriver." + browser + ".remoteUrl");
+        switch (browser) {
+            case "chrome":
+                ChromeOptions chromeOptions = new ChromeOptions();
+                if (headless) chromeOptions.addArguments("--headless=new");
+                driver = remoteUrl == null ? new ChromeDriver(chromeOptions)
+                        : new RemoteWebDriver(URI.create(remoteUrl).toURL(), chromeOptions);
+                break;
+            case "edge":
+                EdgeOptions edgeOptions = new EdgeOptions();
+                if (headless) edgeOptions.addArguments("--headless=new");
+                driver = remoteUrl == null ? new EdgeDriver(edgeOptions)
+                        : new RemoteWebDriver(URI.create(remoteUrl).toURL(), edgeOptions);
+                break;
+            case "firefox":
+                FirefoxOptions firefoxOptions = new FirefoxOptions();
+                if (headless) firefoxOptions.addArguments("-headless");
+                driver = remoteUrl == null ? new FirefoxDriver(firefoxOptions)
+                        : new RemoteWebDriver(URI.create(remoteUrl).toURL(), firefoxOptions);
+                break;
+            default:
+                throw new IllegalArgumentException("Choose chrome, edge, or firefox");
+        }
+        driver.manage().window().setSize(new org.openqa.selenium.Dimension(1280, 1000));
+        driver.manage().timeouts().pageLoadTimeout(Duration.ofSeconds(45));
+        wait = new WebDriverWait(driver, Duration.ofSeconds(20));
+        driver.get(url);
+    }
+
+    @Test void submitsPracticeLoginAndChecksLogoutLink() throws Exception {
         String username = requiredEnvironment("PRACTICE_USERNAME");
         String password = requiredEnvironment("PRACTICE_PASSWORD");
-        open("https://practicetestautomation.com/practice-test-login/");
+        openBrowser("https://practicetestautomation.com/practice-test-login/");
         wait.until(ExpectedConditions.visibilityOfElementLocated(By.id("username"))).sendKeys(username);
         driver.findElement(By.id("password")).sendKeys(password);
         driver.findElement(By.id("submit")).click();
         assertTrue(wait.until(ExpectedConditions.visibilityOfElementLocated(By.linkText("Log out"))).isDisplayed());
+    }
+
+    @AfterEach
+    void closeBrowser() {
+        if (driver != null) driver.quit();
+    }
+
+    private String requiredEnvironment(String name) {
+        String value = System.getenv(name);
+        assumeTrue(value != null && !value.isBlank(), "Set " + name + " to run this external lesson");
+        return value;
     }
 }
