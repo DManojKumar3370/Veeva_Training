@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Frame practice</title></head><body>
+<iframe id="editor-frame" name="editor-frame" src="editor.html" title="Editor"></iframe>
+<iframe id="outer-frame" name="outer-frame" src="outer.html" title="Nested frames"></iframe>
+<iframe id="sandbox-frame" sandbox="allow-scripts" title="Sandbox"
+ srcdoc="<button id='send-message' onclick=&quot;parent.postMessage('Hello from sandbox','*')&quot;>Send message</button>"></iframe>
+<iframe id="srcdoc-frame" title="Inline document" srcdoc="<input id='inline-name'>"></iframe>
+<p id="message-log"></p>
+<script>window.addEventListener('message', event => {
+ if(event.source === document.getElementById('sandbox-frame').contentWindow) document.getElementById('message-log').textContent=event.data;
+});</script>
+</body></html>
