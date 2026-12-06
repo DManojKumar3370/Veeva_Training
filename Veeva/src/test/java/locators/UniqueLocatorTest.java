@@ -1,13 +1,65 @@
 package locators;
+
+import java.net.URI;
+import java.time.Duration;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.openqa.selenium.By;
-import support.BrowserTest;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.chrome.ChromeOptions;
+import org.openqa.selenium.edge.EdgeDriver;
+import org.openqa.selenium.edge.EdgeOptions;
+import org.openqa.selenium.firefox.FirefoxDriver;
+import org.openqa.selenium.firefox.FirefoxOptions;
+import org.openqa.selenium.remote.RemoteWebDriver;
+import org.openqa.selenium.support.ui.WebDriverWait;
 import static org.junit.jupiter.api.Assertions.*;
 
-public class UniqueLocatorTest extends BrowserTest {
+@Tag("browser")
+public class UniqueLocatorTest {
+    private WebDriver driver;
+    private WebDriverWait wait;
+
+    @BeforeEach
+    void openBrowser() throws Exception {
+        String browser = System.getProperty("browser", "chrome").toLowerCase();
+        boolean headless = Boolean.parseBoolean(System.getProperty("headless", "true"));
+        // Leave this unset to let Selenium start the driver locally.
+        String remoteUrl = System.getProperty("webdriver." + browser + ".remoteUrl");
+        switch (browser) {
+            case "chrome":
+                ChromeOptions chromeOptions = new ChromeOptions();
+                if (headless) chromeOptions.addArguments("--headless=new");
+                driver = remoteUrl == null ? new ChromeDriver(chromeOptions)
+                        : new RemoteWebDriver(URI.create(remoteUrl).toURL(), chromeOptions);
+                break;
+            case "edge":
+                EdgeOptions edgeOptions = new EdgeOptions();
+                if (headless) edgeOptions.addArguments("--headless=new");
+                driver = remoteUrl == null ? new EdgeDriver(edgeOptions)
+                        : new RemoteWebDriver(URI.create(remoteUrl).toURL(), edgeOptions);
+                break;
+            case "firefox":
+                FirefoxOptions firefoxOptions = new FirefoxOptions();
+                if (headless) firefoxOptions.addArguments("-headless");
+                driver = remoteUrl == null ? new FirefoxDriver(firefoxOptions)
+                        : new RemoteWebDriver(URI.create(remoteUrl).toURL(), firefoxOptions);
+                break;
+            default:
+                throw new IllegalArgumentException("Choose chrome, edge, or firefox");
+        }
+        driver.manage().window().setSize(new org.openqa.selenium.Dimension(1280, 1000));
+        driver.manage().timeouts().pageLoadTimeout(Duration.ofSeconds(30));
+        wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+        driver.get(pageUrl("/practice.html"));
+    }
+
     @Test void usesIdNameClassTagAndLinkLocators() {
-        driver.findElement(By.name("studentName")).sendKeys("Manoj");
-        assertEquals("Manoj", driver.findElement(By.id("student-name")).getDomProperty("value"));
+        driver.findElement(By.name("studentName")).sendKeys("Sample User");
+        assertEquals("Sample User", driver.findElement(By.id("student-name")).getDomProperty("value"));
         assertEquals(3, driver.findElements(By.className("student-field")).size());
         assertEquals(2, driver.findElements(By.tagName("a")).size());
         driver.findElement(By.linkText("Student details")).click();
@@ -15,5 +67,16 @@ public class UniqueLocatorTest extends BrowserTest {
         driver.navigate().back();
         driver.findElement(By.partialLinkText("Student det")).click();
         assertEquals("Student details", driver.getTitle());
+    }
+
+    @AfterEach
+    void closeBrowser() {
+        if (driver != null) driver.quit();
+    }
+
+    private String pageUrl(String page) {
+        java.net.URL resource = getClass().getResource("/pages" + page);
+        if (resource == null) throw new IllegalStateException("Missing practice page: " + page);
+        return resource.toExternalForm();
     }
 }
